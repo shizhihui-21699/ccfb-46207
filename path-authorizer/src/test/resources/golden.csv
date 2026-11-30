@@ -1,0 +1,44 @@
+# 黄金判定基线：迁移前后每个用例的结论必须逐字节一致。
+# 列：方法,请求路径,期望(ALLOW:规则id 或 DENY:原因前缀 或 DENY)
+# 正常判定（迁移前已在线上确认的行为）
+GET,/health,ALLOW:R-PUB-01
+GET,/version,ALLOW:R-PUB-02
+GET,/api/v1/public/notices,ALLOW:R-PUB-03
+POST,/api/v1/order,ALLOW:R-TRD-01
+PUT,/api/v1/order/8821,ALLOW:R-TRD-01
+DELETE,/api/v1/order/8821,ALLOW:R-TRD-01
+POST,/api/v1/batch-order,ALLOW:R-TRD-02
+GET,/api/v1/positions,ALLOW:R-TRD-03
+GET,/api/v1/risk/exposure,ALLOW:R-RISK-01
+POST,/api/v1/risk/limits,ALLOW:R-RISK-02
+GET,/admin/users,ALLOW:R-ADM-01
+POST,/admin/switch,ALLOW:R-ADM-01
+POST,/api/v1/internal/flush,ALLOW:R-ADM-02
+GET,/api/v1/market/depth,ALLOW:R-QRY-01
+GET,/api/v1/quote/CU2601,ALLOW:R-QRY-02
+GET,/ws/stream,ALLOW:R-WS-01
+GET,/ws/stream/order,ALLOW:R-WS-01
+POST,/ops/reload,ALLOW:R-OPS-01
+POST,/api/v2/order,ALLOW:R-V2-01
+# 方法不匹配 -> 拒绝
+DELETE,/health,DENY
+POST,/api/v1/positions,DENY
+GET,/api/v1/batch-order,DENY
+# 无规则命中 -> 拒绝
+GET,/unknown,DENY
+POST,/api/v1,DENY
+# 历史绕过形态：新系统必须全部拒绝（这些是新增的安全基线，不是兼容旧放行）
+POST,/api/v1/order.bak,DENY
+POST,/api/v1/orderX,DENY
+POST,/api/v1/order/../admin/users,DENY
+POST,/api/v1/order%2f..%2fadmin,DENY
+GET,/admin%2f..%2fpublic,DENY
+GET,/api/v1/quote/cu2601,DENY
+# query/fragment 不影响路径判定
+GET,/health?token=x,ALLOW:R-PUB-01
+GET,/api/v1/positions#frag,ALLOW:R-TRD-03
+# 编码等价路径判定一致
+GET,/api/v1/public/%E5%85%AC%E5%91%8A,ALLOW:R-PUB-03
+# 畸形输入 fail-closed
+GET,/api/v1/quote/%zz,DENY
+GET,/api/%00,DENY
